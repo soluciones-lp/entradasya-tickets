@@ -124,7 +124,7 @@ def tickets_of_order(conn, order_id) -> list:
     ).fetchall()
 
 
-# ---------------- Ruta interna (solo orders): ../../contratos/tickets.md ----------------
+# ---------------- Ruta interna (solo orders): https://github.com/soluciones-lp/eventos/blob/main/contratos/tickets.md ----------------
 
 @app.post("/tickets/batch", status_code=201, dependencies=[Depends(require_internal)])
 def create_batch(body: BatchIn, request: Request):

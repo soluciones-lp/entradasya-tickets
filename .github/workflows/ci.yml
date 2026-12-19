@@ -1,0 +1,84 @@
+# Pipeline de tickets: cada push a la rama develop verifica el código, construye la imagen,
+# la prueba y guarda los artifacts (se descargan en la pestaña Actions, dentro de cada ejecución).
+name: CI tickets
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:   # botón "Run workflow" en la pestaña Actions
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true   # un push nuevo reemplaza al que sigue en curso
+
+env:
+  IMAGEN: entradasya-tickets:${{ github.sha }}
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Base temporal, con los mismos valores de .env.example
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tickets_user
+          POSTGRES_PASSWORD: cambiar
+          POSTGRES_DB: tickets_db
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tickets_user -d tickets_db"
+          --health-interval 3s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Verificar sintaxis
+        run: python -m compileall -q app
+
+      - name: Construir la imagen
+        run: docker build -t "$IMAGEN" .
+
+      - name: Crear las tablas
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -v ON_ERROR_STOP=1 -U tickets_user -d tickets_db < sql/schema.sql
+
+      - name: Probar que el contenedor responde
+        run: |
+          docker run -d --name prueba --network host --env-file .env.example -e TICKETS_STORAGE_DIR=/data/tickets "$IMAGEN"
+          curl -sS --fail --retry 20 --retry-delay 1 --retry-all-errors http://localhost:3005/health \
+            || { echo "El contenedor no respondió"; docker logs prueba; exit 1; }
+
+      - name: Preparar los artifacts
+        run: |
+          mkdir -p artifacts/paquete
+          rm -rf app/__pycache__
+          cp -r app sql requirements.txt artifacts/paquete/
+          docker save "$IMAGEN" | gzip > artifacts/tickets-imagen.tar.gz
+
+      # Artifact 1: el código listo para instalar
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tickets-paquete
+          path: artifacts/paquete
+          if-no-files-found: error
+          retention-days: 7
+
+      # Artifact 2: la imagen Docker. Para usarla: docker load -i tickets-imagen.tar.gz
+      # Dura 1 día porque pesa más y el espacio de artifacts de GitHub es limitado.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tickets-imagen
+          path: artifacts/tickets-imagen.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1

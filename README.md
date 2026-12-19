@@ -6,7 +6,7 @@
 | **Tecnología** | Python 3.11+ con FastAPI, ReportLab (PDF) y qrcode |
 | **Puerto** | 3005 |
 | **Base de datos** | `tickets_db` (usuario `tickets_user`) y la carpeta `TICKETS_STORAGE_DIR` |
-| **Contrato** | [contratos/tickets.md](../../contratos/tickets.md) y [acuerdos globales](../../contratos/00-acuerdos-globales.md) |
+| **Contrato** | [contratos/tickets.md](https://github.com/soluciones-lp/eventos/blob/main/contratos/tickets.md) y [acuerdos globales](https://github.com/soluciones-lp/eventos/blob/main/contratos/00-acuerdos-globales.md) |
 
 Genera las entradas con un código único y un PDF con QR, y valida los códigos cuando `checkin` los consulta.
 
