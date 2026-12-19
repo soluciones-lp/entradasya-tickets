@@ -81,3 +81,14 @@ Para probar solo el PDF:
 ```bash
 python -c "from pathlib import Path; from app.pdf import generate_ticket_pdf, new_code; generate_ticket_pdf(Path('prueba.pdf'), code=new_code(), event_name='Concierto X', event_date='05/12/2026 21:00', venue='Estadio', sector_name='VIP')"
 ```
+
+## Imagen firmada
+
+Cada push a `develop` que pasa los scanners y las pruebas publica `ghcr.io/soluciones-lp/entradasya-tickets:develop`, firmada con [Cosign](https://docs.sigstore.dev/). Para comprobar que la creó este pipeline y que nadie la cambió:
+
+```bash
+docker login ghcr.io     # usuario de GitHub y un token (classic) con permiso read:packages
+cosign verify ghcr.io/soluciones-lp/entradasya-tickets:develop \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/soluciones-lp/entradasya-tickets/.github/workflows/ci.yml@refs/heads/develop
+```

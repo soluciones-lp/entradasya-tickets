@@ -119,6 +119,8 @@ def write_pdf(r: dict) -> None:
 
 
 def tickets_of_order(conn, order_id) -> list:
+    # Solo se insertan constantes del código; los datos van como parámetros.
+    # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
     return conn.execute(
         f"SELECT {TICKET_COLS} FROM tickets WHERE order_id = %s ORDER BY created_at, code", (order_id,)
     ).fetchall()
@@ -211,12 +213,16 @@ def my_tickets(orderId: UUID | None = None, user: dict = Depends(require_role("c
         params.append(orderId)
     sql += " ORDER BY event_date, created_at, code"
     with pool.connection() as conn:
+        # Solo se insertan constantes del código; los datos van como parámetros.
+        # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
         return {"items": [ticket_json(r) for r in conn.execute(sql, params).fetchall()]}
 
 
 @app.get("/tickets/{ticket_id}/pdf")
 def download_pdf(ticket_id: UUID, request: Request, user: dict = Depends(require_role("cliente"))):
     with pool.connection() as conn:
+        # Solo se insertan constantes del código; los datos van como parámetros.
+        # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
         row = conn.execute(f"SELECT {TICKET_COLS} FROM tickets WHERE id = %s", (ticket_id,)).fetchone()
     # Regla crítica 2: la entrada de otro usuario responde igual que una inexistente.
     if not row or str(row["user_id"]) != user["sub"]:
