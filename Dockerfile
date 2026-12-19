@@ -6,6 +6,7 @@
 # ---- Etapa 1: dependencias ----
 FROM alpine:3.24 AS deps
 RUN apk add --no-cache py3-pip
+WORKDIR /build
 COPY requirements.txt .
 # --only-binary: usa paquetes ya compilados; si faltara alguno, falla aquí en vez de pedir un compilador
 # La caché de pip vive fuera de la imagen (cache mount): no se vuelve a descargar ni ocupa espacio
@@ -16,7 +17,8 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 # ---- Etapa 2: ejecución ----
 FROM alpine:3.24
 # UID 999: el mismo de las imágenes anteriores, para poder escribir en los volúmenes que ya existen
-RUN apk add --no-cache python3 && adduser -D -H -u 999 -G nogroup appuser
+# apk upgrade: instala los parches de seguridad publicados después de la imagen base
+RUN apk upgrade --no-cache && apk add --no-cache python3 && adduser -D -H -u 999 -G nogroup appuser
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/opt/deps
 COPY --from=deps /deps /opt/deps
